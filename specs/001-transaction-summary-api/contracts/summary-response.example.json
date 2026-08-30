@@ -1,0 +1,52 @@
+{
+    "month": "2026-03",
+    "currency": "GBP",
+    "totals": {
+        "income": "3289.99",
+        "expenses": "1612.20",
+        "net": "1677.79",
+        "transaction_count": 12
+    },
+    "categories": [
+        {
+            "category": "housing",
+            "total": "1150.00",
+            "share_of_spending": "71.3"
+        },
+        {
+            "category": "groceries",
+            "total": "179.85",
+            "share_of_spending": "11.2"
+        },
+        {
+            "category": "dining",
+            "total": "95.45",
+            "share_of_spending": "5.9"
+        },
+        {
+            "category": "transport",
+            "total": "94.00",
+            "share_of_spending": "5.8"
+        },
+        {
+            "category": "utilities",
+            "total": "68.90",
+            "share_of_spending": "4.3"
+        },
+        {
+            "category": "entertainment",
+            "total": "24.00",
+            "share_of_spending": "1.5"
+        }
+    ],
+    "narrative": "In March 2026 you received 3,289.99 GBP and spent 1,612.20 GBP, leaving you 1,677.79 GBP better off than you started. Your biggest outgoing was housing at 1,150.00 GBP, which was 71.3% of everything you spent. After that came groceries at 179.85 GBP, across 12 transactions in total.",
+    "suggestion": {
+        "category": "dining",
+        "message": "You spent 95.45 GBP on dining across 3 transactions this month. Bringing that down by a quarter would leave you with about 23.86 GBP more at the end of next month.",
+        "estimated_monthly_saving": "23.86"
+    },
+    "meta": {
+        "generator": "deterministic",
+        "schema_version": "1.0"
+    }
+}

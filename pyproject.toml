@@ -1,0 +1,58 @@
+[project]
+name = "transaction-summary-api"
+version = "1.0.0"
+description = "Monthly transaction summary API for a banking application"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 115
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test fixtures are literal JSON-shaped dicts; wrapping them hurts readability more than it helps.
+"tests/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+disallow_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+exclude = ["tests/"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "performance: marks tests that assert latency budgets (deselect with '-m \"not performance\"')",
+]
+
+[tool.coverage.run]
+source = ["src/transaction_summary/domain"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.importlinter]
+root_packages = ["transaction_summary"]
+
+[[tool.importlinter.contracts]]
+name = "Domain and generators stay independent of the HTTP/schema layers"
+type = "forbidden"
+source_modules = ["transaction_summary.domain", "transaction_summary.generators"]
+forbidden_modules = ["transaction_summary.api", "transaction_summary.schemas"]

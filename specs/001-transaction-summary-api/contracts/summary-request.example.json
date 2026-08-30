@@ -1,0 +1,18 @@
+{
+  "month": "2026-03",
+  "currency": "GBP",
+  "transactions": [
+    { "date": "2026-03-01", "description": "Monthly salary",     "amount": "3200.00", "category": "salary",        "direction": "credit" },
+    { "date": "2026-03-02", "description": "Rent",               "amount": "1150.00", "category": "housing",       "direction": "debit"  },
+    { "date": "2026-03-04", "description": "Corner Shop",        "amount": "42.10",   "category": "groceries",     "direction": "debit"  },
+    { "date": "2026-03-07", "description": "Pizza night",        "amount": "28.50",   "category": "dining",        "direction": "debit"  },
+    { "date": "2026-03-09", "description": "Supermarket",        "amount": "76.35",   "category": "groceries",     "direction": "debit"  },
+    { "date": "2026-03-12", "description": "Train season ticket","amount": "94.00",   "category": "transport",     "direction": "debit"  },
+    { "date": "2026-03-15", "description": "Coffee and lunch",   "amount": "31.20",   "category": "dining",        "direction": "debit"  },
+    { "date": "2026-03-18", "description": "Electricity",        "amount": "68.90",   "category": "utilities",     "direction": "debit"  },
+    { "date": "2026-03-21", "description": "Cinema tickets",     "amount": "24.00",   "category": "entertainment", "direction": "debit"  },
+    { "date": "2026-03-23", "description": "Takeaway",           "amount": "35.75",   "category": "dining",        "direction": "debit"  },
+    { "date": "2026-03-26", "description": "Supermarket",        "amount": "61.40",   "category": "groceries",     "direction": "debit"  },
+    { "date": "2026-03-28", "description": "Refund for returned headphones", "amount": "89.99", "category": "refund", "direction": "credit" }
+  ]
+}

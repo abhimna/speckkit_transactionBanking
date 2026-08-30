@@ -1,0 +1,319 @@
+openapi: 3.1.0
+info:
+  title: Transaction Summary API
+  version: "1.0.0"
+  description: |
+    Returns a monthly spending summary computed entirely from transactions supplied in the request.
+
+    **Stateless.** No transaction data is stored, and no account history is consulted. The response is
+    a pure function of the request body.
+
+    **The `month` field is a label, not a filter.** Every transaction in `transactions` is included in
+    the figures regardless of its date. If you submit April transactions while asking for March, you
+    will receive a summary labelled March that reports April's money, and the service has no way to
+    detect this. Scoping the transaction list to the intended month is the caller's responsibility.
+
+    **Money is always a string.** Monetary values are JSON strings, never JSON numbers, so that
+    consumers cannot silently round-trip them through a binary float. Amounts are canonically
+    formatted to the currency's minor units.
+
+servers:
+  - url: https://api.example-bank.internal
+    description: Placeholder — the deployment host is a platform concern
+
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/summaries/monthly:
+    post:
+      summary: Produce a monthly transaction summary
+      description: |
+        Non-mutating despite being a POST: the request body carries customer financial data, which is
+        unsuitable for a URL. Nothing is created or stored. Repeating an identical request against the
+        default generator returns an identical response, so no idempotency key is required.
+      operationId: createMonthlySummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SummaryRequest'
+      responses:
+        '200':
+          description: Summary produced. Field set is identical for every successful request.
+          headers:
+            X-Correlation-Id:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResponse'
+        '401':
+          description: Missing or invalid credentials.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '413':
+          description: Transaction count exceeds the documented maximum of 10000.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422':
+          description: |
+            Validation failed. **All** defects found in the request are reported together — a caller
+            who corrects everything listed will not be rejected a second time for a problem that was
+            present but unreported.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /v1/categories:
+    get:
+      summary: List the accepted category vocabulary
+      description: |
+        The vocabulary is closed. Validate against this list before submitting. New categories may be
+        added without warning; existing ones are never removed or renamed within a major version.
+      operationId: listCategories
+      responses:
+        '200':
+          description: The current vocabulary.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [categories]
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, kind]
+                      properties:
+                        name: { type: string, example: groceries }
+                        kind: { type: string, enum: [expense, income] }
+
+  /health:
+    get:
+      summary: Liveness probe
+      security: []
+      operationId: health
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+
+  /ready:
+    get:
+      summary: Readiness probe
+      description: Reports not-ready when no token verifier is configured, since the service refuses traffic in that state.
+      security: []
+      operationId: ready
+      responses:
+        '200':
+          description: Ready to serve.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ready] }
+        '503':
+          description: Not ready.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Echoed on the response and stamped on every log line. Generated if absent.
+      schema: { type: string }
+
+  schemas:
+    Money:
+      type: string
+      description: |
+        Decimal amount as a string, canonically formatted to the currency's minor units. Never a JSON
+        number. Never contains a currency symbol or code.
+      pattern: '^-?\d+(\.\d+)?$'
+      examples: ["1875.40", "0.00", "-320.15"]
+
+    SummaryRequest:
+      type: object
+      required: [month, currency, transactions]
+      additionalProperties: false
+      properties:
+        month:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          description: Label for the summary. Does NOT filter transactions.
+          example: "2026-03"
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: |
+            ISO 4217 code. This is the only currency field on the request; there is nowhere to
+            express a second currency, so FR-008 (single currency per request) is satisfied by the
+            schema itself rather than by a runtime check.
+          example: "GBP"
+        transactions:
+          type: array
+          minItems: 0
+          maxItems: 10000
+          description: May be empty, which yields a valid zeroed summary rather than an error.
+          items: { $ref: '#/components/schemas/TransactionInput' }
+
+    TransactionInput:
+      type: object
+      required: [date, description, amount, category, direction]
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+          format: date
+          description: Any real calendar date. Not required to fall within `month`.
+          example: "2026-03-14"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: "Corner Shop"
+        amount:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: Always strictly positive. Direction carries the sign, not the amount.
+          example: "42.10"
+        category:
+          type: string
+          description: Must be a member of the published vocabulary.
+          example: "groceries"
+        direction:
+          type: string
+          enum: [credit, debit]
+          description: '`credit` = money in, `debit` = money out. Must agree with the category kind.'
+
+    SummaryResponse:
+      type: object
+      required: [month, currency, totals, categories, narrative, suggestion, meta]
+      description: |
+        Every field is always present. Empty results are zeros and empty arrays, never omitted fields.
+        Swapping the summary generator changes only `narrative` and `suggestion` wording — never the
+        structure, and never any figure.
+      properties:
+        month: { type: string, example: "2026-03" }
+        currency: { type: string, example: "GBP" }
+        totals: { $ref: '#/components/schemas/MonthlyTotals' }
+        categories:
+          type: array
+          description: Expense categories only, ordered by total descending. Shares sum to 100.0 when spending is non-zero.
+          items: { $ref: '#/components/schemas/CategoryTotal' }
+        narrative:
+          type: string
+          description: Plain English, no financial jargon, references the customer's real figures.
+        suggestion: { $ref: '#/components/schemas/SavingSuggestion' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+
+    MonthlyTotals:
+      type: object
+      required: [income, expenses, net, transaction_count]
+      properties:
+        income: { $ref: '#/components/schemas/Money' }
+        expenses: { $ref: '#/components/schemas/Money' }
+        net:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: 'income - expenses, exactly. Negative when the customer spent more than they received.'
+        transaction_count:
+          type: integer
+          description: Always equals the number of transactions submitted. Nothing is ever silently dropped.
+
+    CategoryTotal:
+      type: object
+      required: [category, total, share_of_spending]
+      properties:
+        category: { type: string, example: "dining" }
+        total: { $ref: '#/components/schemas/Money' }
+        share_of_spending:
+          type: string
+          description: Percentage of total spending to one decimal place, as a string.
+          example: "22.4"
+
+    SavingSuggestion:
+      type: object
+      required: [category, message, estimated_monthly_saving]
+      description: Exactly one suggestion, always present. An informational spending observation, not regulated financial advice.
+      properties:
+        category:
+          type: [string, "null"]
+          description: A category the customer actually spent in. Null only when there were no expenses.
+          example: "dining"
+        message: { type: string }
+        estimated_monthly_saving:
+          oneOf:
+            - { $ref: '#/components/schemas/Money' }
+            - { type: "null" }
+          description: Null when no category is targeted.
+
+    ResponseMeta:
+      type: object
+      required: [generator, schema_version]
+      properties:
+        generator:
+          type: string
+          description: Which summary generator produced the prose. Observability only; the contract does not vary by value.
+          example: "deterministic"
+        schema_version: { type: string, example: "1.0" }
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      description: Identical structure for every rejection this API can produce.
+      properties:
+        error:
+          type: object
+          required: [code, message, correlation_id, details]
+          properties:
+            code: { type: string, example: "validation_failed" }
+            message: { type: string }
+            correlation_id: { type: string }
+            details:
+              type: array
+              description: Empty for non-validation errors, but never absent.
+              items: { $ref: '#/components/schemas/ValidationViolation' }
+
+    ValidationViolation:
+      type: object
+      required: [index, field, code, message]
+      properties:
+        index:
+          type: [integer, "null"]
+          description: Zero-based position in the submitted transactions array. Null for request-level problems.
+        field: { type: string, example: "amount" }
+        code:
+          type: string
+          description: |
+            Stable machine-readable code. Known values:
+            `month_malformed`, `currency_unknown`, `transactions_not_a_list`,
+            `transaction_limit_exceeded`, `field_missing`, `date_invalid`, `description_empty`,
+            `description_too_long`, `amount_not_a_number`, `amount_not_positive`,
+            `amount_precision_exceeded`, `category_unknown`, `direction_invalid`,
+            `direction_category_mismatch`.
+        message: { type: string, description: Actionable without reading source code. }

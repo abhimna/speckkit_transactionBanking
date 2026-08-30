@@ -1,0 +1,39 @@
+{
+    "error": {
+        "code": "validation_failed",
+        "message": "The request contains 5 invalid value(s). All problems found are listed below; correcting every one of them will let the request through.",
+        "correlation_id": "358c70d0-4fe9-4295-9398-0ee2de9abf40",
+        "details": [
+            {
+                "index": null,
+                "field": "currency",
+                "code": "currency_unknown",
+                "message": "'GBX' is not a recognised ISO 4217 currency code."
+            },
+            {
+                "index": 2,
+                "field": "amount",
+                "code": "amount_not_positive",
+                "message": "Amount must be greater than zero. Received '-42.10'. Use direction 'debit' to indicate money going out rather than a negative amount."
+            },
+            {
+                "index": 2,
+                "field": "category",
+                "code": "category_unknown",
+                "message": "'petrol' is not in the accepted vocabulary. See GET /v1/categories for the full list."
+            },
+            {
+                "index": 3,
+                "field": "date",
+                "code": "date_invalid",
+                "message": "'2026-02-30' is not a real calendar date. Use YYYY-MM-DD."
+            },
+            {
+                "index": 4,
+                "field": "direction",
+                "code": "direction_category_mismatch",
+                "message": "Direction 'debit' contradicts category 'salary', which is an income category."
+            }
+        ]
+    }
+}

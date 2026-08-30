@@ -1,0 +1,5 @@
+specify-cli==1.0.1
+fastapi==0.141.1
+pydantic==2.10.4
+uvicorn[standard]==0.34.0
+structlog==24.4.0
